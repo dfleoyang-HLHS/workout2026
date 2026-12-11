@@ -106,10 +106,10 @@ legend b{color:var(--ink)}
 .setdot.done{background:var(--teal);border-color:var(--teal);color:#fff}
 .setdot.now{border-color:var(--accent);color:var(--accent)}
 .counter{margin-top:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.tapbtn{width:118px;height:118px;border-radius:50%;border:0;background:var(--accent);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(232,73,15,.35);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.tapbtn{width:118px;height:118px;border-radius:50%;border:0;background:var(--accent);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(232,73,15,.35);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .tapbtn .n{font-size:42px;font-weight:900;font-family:"Archivo",sans-serif;line-height:1}
 .tapbtn .t{font-size:12px;font-weight:700;margin-top:2px}
-.tapbtn:active{transform:scale(.96)}
+.tapbtn:active,.tapbtn.holding{transform:scale(.94)}
 .counter-side{display:flex;flex-direction:column;gap:8px}
 .minirow{display:flex;gap:8px;flex-wrap:wrap}
 .timer-display{font-family:"Archivo",sans-serif;font-size:52px;font-weight:900;line-height:1;min-width:130px;text-align:center}
@@ -267,8 +267,8 @@ footer{margin-top:22px;text-align:center;color:var(--muted);font-size:12.5px;lin
                 <p class="target" id="pTarget"></p>
                 <div class="setdots" id="setDots"></div>
                 <div class="counter" id="repCounter">
-                  <button class="tapbtn" id="tapBtn" type="button" aria-label="點一下計一次">
-                    <span class="n num" id="tapNum">0</span><span class="t">點我計次</span>
+                  <button class="tapbtn" id="tapBtn" type="button" aria-label="點按計一次，長按連續計次">
+                    <span class="n num" id="tapNum">0</span><span class="t">點按 · 長按連續</span>
                   </button>
                   <div class="counter-side">
                     <div class="minirow">
@@ -514,9 +514,9 @@ function generatePlan(parts, totalDays, levelIdx){
 function newProgress(plan){
   var days = {};
   plan.forEach(function(d){
-    days[d.day] = { exStates: d.exercises.map(function(){ return {doneSets:0, done:false}; }), done:false };
+    days[d.day] = { exStates: d.exercises.map(function(){ return {doneSets:0, done:false, partialReps:0, partialTimeLeft:null}; }), done:false };
   });
-  return { current:{day:1, exIdx:0}, days:days, completedDays:[] };
+  return { current:{day:1, exIdx:0}, days:days, completedDays:[], dayDoneDates:{} };
 }
 
 /* ============ 聲音 ============ */
@@ -630,14 +630,33 @@ function renderPlan(){
   renderExList();
   renderResume();
 }
-function resetCountersForCurrent(){
-  repCount = 0;
+/* 這一組做到一半的次數 / 計時剩餘秒數存在該動作的狀態裡，
+   關掉或重新整理後接續回來不會歸零；切換到別的動作再回來也還在。 */
+function loadPartialForCurrent(){
+  if(!challenge){ repCount=0; timerLeft=0; timerRunning=false; return; }
   var c = challenge.progress.current;
-  if(c.day !== viewDay){ /* 查看別天時，播放器仍顯示進行中的那天動作 */ }
-  var dayData = challenge.plan[c.day-1];
-  var ex = dayData.exercises[c.exIdx];
-  timerLeft = ex.type==="time" ? ex.target : 0;
+  var ex = challenge.plan[c.day-1].exercises[c.exIdx];
+  var st = curExState();
+  repCount = st.partialReps || 0;
+  if(ex.type==="time"){
+    timerLeft = (typeof st.partialTimeLeft==="number" && st.partialTimeLeft>0) ? st.partialTimeLeft : ex.target;
+  } else {
+    timerLeft = 0;
+  }
   timerRunning = false;
+}
+function persistPartial(){
+  if(!challenge) return;
+  var c = challenge.progress.current;
+  var ex = challenge.plan[c.day-1].exercises[c.exIdx];
+  var st = curExState();
+  if(!st) return;
+  st.partialReps = repCount;
+  if(ex.type==="time") st.partialTimeLeft = timerLeft;
+  saveJSON(LS_ACTIVE, challenge);
+}
+function resetCountersForCurrent(){
+  loadPartialForCurrent();
 }
 function renderPlayer(){
   var c = challenge.progress.current;
@@ -687,10 +706,10 @@ function renderExList(){
       }
       challenge.progress.current.exIdx = idx;
       saveJSON(LS_ACTIVE, challenge);
-      stopTimers(); repCount = 0;
-      var e2 = dayData.exercises[idx];
-      timerLeft = e2.type==="time" ? e2.target : 0; timerRunning=false;
+      stopTimers();
+      loadPartialForCurrent();
       renderPlan();
+      var e2 = dayData.exercises[idx];
       speak(e2.name + "，" + (e2.type==="reps" ? e2.sets+"組，每組"+e2.target+"下" : e2.sets+"組，每組"+e2.target+"秒"));
     });
     list.appendChild(b);
@@ -707,24 +726,69 @@ function updateTimerDisplay(){
   var m = Math.floor(timerLeft/60), s = timerLeft%60;
   document.getElementById("timerDisplay").textContent = m + ":" + (s<10?"0":"") + s;
 }
-document.getElementById("tapBtn").addEventListener("click", function(){
+function incrementRep(){
   if(!challenge) return;
   repCount++;
+  persistPartial();
   document.getElementById("tapNum").textContent = repCount;
   var c=challenge.progress.current;
   var ex=challenge.plan[c.day-1].exercises[c.exIdx];
   if(ex.type==="reps" && repCount===ex.target){ beep(1040,.15,0); speak("達到目標 "+ex.target+" 下，可以完成這一組"); }
   else if(repCount%10===0 && repCount>0){ beep(760,.07,0); }
+}
+/* 點按一下加一下；按住超過約 0.4 秒後連續計次，放開就停。
+   用 pointer 事件處理，click 只留給鍵盤操作，避免重複計算。 */
+var tapBtnEl = document.getElementById("tapBtn");
+var holdTimeout = null, holdInt = null, suppressTapClick = false;
+function stopHold(){
+  if(holdTimeout){ clearTimeout(holdTimeout); holdTimeout=null; }
+  if(holdInt){ clearInterval(holdInt); holdInt=null; }
+  tapBtnEl.classList.remove("holding");
+}
+tapBtnEl.addEventListener("pointerdown", function(ev){
+  if(!challenge) return;
+  if(ev.button!==undefined && ev.button>0) return;
+  ev.preventDefault();
+  suppressTapClick = true;
+  try{ tapBtnEl.setPointerCapture(ev.pointerId); }catch(e){}
+  incrementRep();
+  tapBtnEl.classList.add("holding");
+  stopHoldTimersOnly();
+  holdTimeout = setTimeout(function(){
+    holdInt = setInterval(incrementRep, 140);
+  }, 420);
+});
+function stopHoldTimersOnly(){
+  if(holdTimeout){ clearTimeout(holdTimeout); holdTimeout=null; }
+  if(holdInt){ clearInterval(holdInt); holdInt=null; }
+}
+["pointerup","pointercancel"].forEach(function(name){
+  tapBtnEl.addEventListener(name, function(){
+    stopHold();
+    setTimeout(function(){ suppressTapClick=false; }, 350);
+  });
+});
+tapBtnEl.addEventListener("contextmenu", function(ev){ ev.preventDefault(); });
+tapBtnEl.addEventListener("click", function(){
+  if(suppressTapClick) return;
+  incrementRep();
 });
 document.getElementById("minusBtn").addEventListener("click", function(){
-  repCount=Math.max(0,repCount-1); document.getElementById("tapNum").textContent=repCount;
+  repCount=Math.max(0,repCount-1); persistPartial();
+  document.getElementById("tapNum").textContent=repCount;
 });
 document.getElementById("resetRepBtn").addEventListener("click", function(){
-  repCount=0; document.getElementById("tapNum").textContent=0;
+  repCount=0; persistPartial();
+  document.getElementById("tapNum").textContent=0;
 });
+/* 離開頁面 / 切到背景前再存一次，保險 */
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState==="hidden") persistPartial();
+});
+window.addEventListener("pagehide", persistPartial);
 document.getElementById("timerToggleBtn").addEventListener("click", function(){
   if(!challenge) return;
-  if(timerRunning){ stopTimers(); renderPlayer(); return; }
+  if(timerRunning){ stopTimers(); persistPartial(); renderPlayer(); return; }
   if(timerLeft<=0){
     var c=challenge.progress.current;
     timerLeft = challenge.plan[c.day-1].exercises[c.exIdx].target;
@@ -734,6 +798,7 @@ document.getElementById("timerToggleBtn").addEventListener("click", function(){
   timerInt = setInterval(function(){
     timerLeft--;
     updateTimerDisplay();
+    persistPartial();
     if(timerLeft===10){ speak("剩十秒"); beep(880,.12,0); }
     if(timerLeft<=0){
       stopTimers(); chime(); speak("時間到，這一組完成");
@@ -746,6 +811,7 @@ document.getElementById("timerResetBtn").addEventListener("click", function(){
   stopTimers();
   var c=challenge.progress.current;
   timerLeft = challenge.plan[c.day-1].exercises[c.exIdx].target;
+  persistPartial();
   renderPlayer();
 });
 document.getElementById("setDoneBtn").addEventListener("click", function(){ completeSet(false); });
@@ -760,6 +826,8 @@ function completeSet(auto){
   var st = curExState();
   if(st.done) return;
   st.doneSets++;
+  st.partialReps = 0;
+  st.partialTimeLeft = null;
   repCount = 0;
   saveJSON(LS_ACTIVE, challenge);
   var exDone = st.doneSets >= ex.sets;
@@ -776,7 +844,7 @@ function completeSet(auto){
     speak(ex.name+"完成！下一個動作：" + dayData.exercises[next].name);
     c.exIdx = next;
     var ne = dayData.exercises[next];
-    timerLeft = ne.type==="time" ? ne.target : 0;
+    loadPartialForCurrent();
     saveJSON(LS_ACTIVE, challenge);
     renderPlan();
     startRest(ex.rest, "下一個：" + ne.name);
@@ -819,6 +887,8 @@ function finishDay(){
   var dayNum = c.day;
   challenge.progress.days[dayNum].done = true;
   if(challenge.progress.completedDays.indexOf(dayNum)===-1) challenge.progress.completedDays.push(dayNum);
+  if(!challenge.progress.dayDoneDates) challenge.progress.dayDoneDates = {};
+  if(!challenge.progress.dayDoneDates[dayNum]) challenge.progress.dayDoneDates[dayNum] = Date.now();
   saveJSON(LS_ACTIVE, challenge);
   if(dayNum >= challenge.totalDays){
     finishChallenge();
@@ -827,18 +897,19 @@ function finishDay(){
   speak("第 " + dayNum + " 天完成，太棒了！明天繼續第 " + (dayNum+1) + " 天");
   chime();
   challenge.progress.current = { day: dayNum+1, exIdx: 0 };
-  var ne = challenge.plan[dayNum].exercises[0];
-  timerLeft = ne.type==="time" ? ne.target : 0;
+  loadPartialForCurrent();
   viewDay = dayNum+1;
   saveJSON(LS_ACTIVE, challenge);
   renderPlan();
+  renderHistory();
   document.getElementById("planPanel").scrollIntoView({behavior:"smooth", block:"start"});
 }
 function finishChallenge(){
   var rec = {
     id: challenge.id, finishedAt: Date.now(), status:"completed",
     parts: challenge.parts.slice(), totalDays: challenge.totalDays,
-    level: challenge.level, completedDays: challenge.totalDays
+    level: challenge.level, completedDays: challenge.totalDays,
+    dayDoneDates: challenge.progress.dayDoneDates || {}
   };
   histRecs.unshift(rec); saveJSON(LS_HISTORY, histRecs);
   saveJSON(LS_LAST, { parts: challenge.parts.slice(), totalDays: challenge.totalDays, level: challenge.level });
@@ -902,7 +973,8 @@ document.getElementById("saveRestartBtn").addEventListener("click", function(){
       histRecs.unshift({
         id: challenge.id, finishedAt: Date.now(), status:"incomplete",
         parts: challenge.parts.slice(), totalDays: challenge.totalDays,
-        level: challenge.level, completedDays: doneCount
+        level: challenge.level, completedDays: doneCount,
+        dayDoneDates: challenge.progress.dayDoneDates || {}
       });
       saveJSON(LS_HISTORY, histRecs);
       challenge = null; removeKey(LS_ACTIVE);
@@ -930,8 +1002,12 @@ function renderResume(){
   var dayData=challenge.plan[c.day-1];
   var ex=dayData.exercises[c.exIdx];
   var st=challenge.progress.days[c.day].exStates[c.exIdx];
+  var partialTxt = "";
+  if(ex.type==="reps" && st.partialReps>0) partialTxt = " · 這一組已點 " + st.partialReps + " 下";
+  else if(ex.type==="time" && typeof st.partialTimeLeft==="number" && st.partialTimeLeft>0 && st.partialTimeLeft<ex.target)
+    partialTxt = " · 這一組剩 " + st.partialTimeLeft + " 秒";
   document.getElementById("resumeText").textContent =
-    "第 " + c.day + " 天 / 共 " + challenge.totalDays + " 天 · 停在「" + ex.name + "」第 " + (st.doneSets+1) + " 組 · 已完成 " + challenge.progress.completedDays.length + " 天";
+    "第 " + c.day + " 天 / 共 " + challenge.totalDays + " 天 · 停在「" + ex.name + "」第 " + (st.doneSets+1) + " 組" + partialTxt + " · 已完成 " + challenge.progress.completedDays.length + " 天";
   banner.className="resume-banner show";
 }
 document.getElementById("resumeBtn").addEventListener("click", function(){
@@ -960,29 +1036,33 @@ function renderHistory(){
   if(challenge) totalDoneDays += challenge.progress.completedDays.length;
   document.getElementById("statDays").textContent = totalDoneDays;
   document.getElementById("statChallenges").textContent = completedChallenges;
-  /* 連續天數：以有紀錄的完成日期（含進行中已完成天）估算 */
+  /* 連續天數與月曆都用「每一天的實際完成日期」計算。
+     舊格式紀錄沒有逐日日期時，退回以結束日往前推的近似標記。 */
   var dateSet={};
-  histRecs.forEach(function(h){ if(h.completedDays>0) dateSet[fmtDate(h.finishedAt)]=true; });
-  if(challenge && challenge.progress.completedDays.length>0) dateSet[fmtDate(Date.now())]=true;
+  function markTs(ts){ dateSet[fmtDate(ts)]=true; }
+  function markLegacy(anchorTs, count){
+    for(var i=0;i<count;i++){
+      var dd=new Date(anchorTs); dd.setDate(dd.getDate()-i);
+      markTs(dd.getTime());
+    }
+  }
+  histRecs.forEach(function(h){
+    var dd=h.dayDoneDates, keys=dd?Object.keys(dd):[];
+    if(keys.length) keys.forEach(function(k){ markTs(dd[k]); });
+    else if(h.completedDays>0) markLegacy(h.finishedAt, h.completedDays);
+  });
+  if(challenge){
+    var dd2=challenge.progress.dayDoneDates, keys2=dd2?Object.keys(dd2):[];
+    if(keys2.length) keys2.forEach(function(k){ markTs(dd2[k]); });
+    else if(challenge.progress.completedDays.length>0) markLegacy(Date.now(), challenge.progress.completedDays.length);
+  }
   var streak=0, cursor=new Date(); cursor.setHours(0,0,0,0);
   if(!dateSet[fmtDate(cursor.getTime())]) cursor.setDate(cursor.getDate()-1);
   while(dateSet[fmtDate(cursor.getTime())]){ streak++; cursor.setDate(cursor.getDate()-1); }
   document.getElementById("statStreak").textContent = streak;
-  /* 近 28 天格子：用歷史完成日 + 進行中完成天數近似標記最近日期 */
+  /* 近 28 天格子 */
   var cal=document.getElementById("calGrid"); cal.innerHTML="";
-  var marked={};
-  histRecs.forEach(function(h){
-    for(var i=0;i<(h.completedDays||0);i++){
-      var dd=new Date(h.finishedAt); dd.setDate(dd.getDate()-i);
-      marked[fmtDate(dd.getTime())]=true;
-    }
-  });
-  if(challenge){
-    for(var j=0;j<challenge.progress.completedDays.length;j++){
-      var cd=new Date(); cd.setDate(cd.getDate()-j);
-      marked[fmtDate(cd.getTime())]=true;
-    }
-  }
+  var marked=dateSet;
   var today=new Date(); today.setHours(0,0,0,0);
   for(var k=27;k>=0;k--){
     var day=new Date(today); day.setDate(day.getDate()-k);
@@ -1013,6 +1093,17 @@ function renderHistory(){
 
 /* ============ 初始化 ============ */
 if("speechSynthesis" in window){ try{ speechSynthesis.getVoices(); }catch(e){} }
+/* 舊版進行中挑戰沒有逐日完成日期：先以今天往前推補上，之後完成的天就記實際日期 */
+if(challenge && challenge.progress.completedDays.length>0 &&
+   (!challenge.progress.dayDoneDates || Object.keys(challenge.progress.dayDoneDates).length===0)){
+  challenge.progress.dayDoneDates = {};
+  var doneList = challenge.progress.completedDays;
+  doneList.forEach(function(dayNum, i){
+    var d = new Date(); d.setDate(d.getDate() - (doneList.length-1-i));
+    challenge.progress.dayDoneDates[dayNum] = d.getTime();
+  });
+  saveJSON(LS_ACTIVE, challenge);
+}
 updateSetupUI();
 if(challenge){
   viewDay = challenge.progress.current.day;
