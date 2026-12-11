@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>徒手健身挑戰</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Archivo:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eceff0; --panel:#ffffff; --panel2:#f4f6f6; --ink:#15181a; --muted:#5c666b;
+  --line:#d7ddde; --accent:#e8490f; --accent-ink:#ffffff; --teal:#0e7c6b; --teal-bg:#e2f2ee;
+  --warn-bg:#fdeee8; --gold:#b97e0a; --radius:16px;
+  --shadow:0 10px 28px rgba(20,30,35,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#101315; --panel:#1a1f22; --panel2:#22282c; --ink:#eef2f3; --muted:#9aa7ac;
+    --line:#333c40; --accent:#ff5c1f; --accent-ink:#ffffff; --teal:#2fbf9f; --teal-bg:#17352f;
+    --warn-bg:#3a241c; --gold:#e0a83c;
+    --shadow:0 10px 28px rgba(0,0,0,.45);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+h1,h2,h3{margin:0}
+.num{font-family:"Archivo","Noto Sans TC",sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+.hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px}
+.hero h1{font-size:clamp(28px,4.5vw,42px);font-weight:900;letter-spacing:.02em;line-height:1.15}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{margin:6px 0 0;color:var(--muted);font-size:15px;max-width:560px}
+.hero-stats{display:flex;gap:10px;flex-wrap:wrap}
+.hstat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px;text-align:center;min-width:86px}
+.hstat b{display:block;font-size:20px}
+.hstat span{font-size:12px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:330px 1fr;gap:18px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.side{padding:20px;position:sticky;top:16px}
+@media (max-width:860px){.side{position:static}}
+.side h2{font-size:17px;font-weight:900;display:flex;align-items:center;gap:8px}
+.locktag{font-size:11px;background:var(--warn-bg);color:var(--accent);border-radius:999px;padding:3px 9px;font-weight:700}
+fieldset{border:0;padding:0;margin:20px 0 0}
+legend{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:10px;padding:0}
+legend b{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.chip label{display:flex;align-items:center;gap:6px;min-height:40px;padding:8px 13px;border:1.5px solid var(--line);border-radius:999px;font-size:14px;font-weight:500;cursor:pointer;background:var(--panel2);transition:border-color .15s,background .15s,color .15s}
+.chip input:checked+label{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
+.chip input:disabled+label{opacity:.55;cursor:not-allowed}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.seg3{grid-template-columns:repeat(3,1fr)}
+.seg .chip label{justify-content:center;width:100%;border-radius:12px;font-weight:700}
+.seg .chip{display:block}
+.int-note{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.55;min-height:38px}
+.btn{appearance:none;border:0;border-radius:12px;font-family:inherit;font-weight:800;cursor:pointer;font-size:15px;padding:12px 18px;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn-accent{background:var(--accent);color:var(--accent-ink);width:100%;margin-top:22px;font-size:16px}
+.btn-accent:disabled{opacity:.45;cursor:not-allowed}
+.btn-ghost{background:var(--panel2);color:var(--ink);border:1.5px solid var(--line)}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-sm{min-height:40px;padding:8px 14px;font-size:13.5px;border-radius:10px}
+.btn:active{transform:translateY(1px)}
+.side-actions{display:none;margin-top:16px;gap:8px;flex-direction:column}
+.side-actions.show{display:flex}
+.side-actions .btn{width:100%}
+.locked-note{display:none;margin-top:14px;font-size:12.5px;color:var(--muted);line-height:1.6;background:var(--panel2);border-radius:10px;padding:10px 12px}
+.locked-note.show{display:block}
+.main{display:flex;flex-direction:column;gap:18px;min-width:0}
+.resume-banner{display:none;background:var(--ink);color:var(--bg);border-radius:var(--radius);padding:16px 20px;align-items:center;gap:14px;flex-wrap:wrap}
+.resume-banner.show{display:flex}
+.resume-banner b{font-size:16px}
+.resume-banner p{margin:2px 0 0;font-size:13px;opacity:.8}
+.resume-banner .btn{background:var(--accent);color:#fff;margin-left:auto}
+.empty{padding:44px 28px;text-align:center}
+.empty .big{font-size:44px;font-weight:900;font-family:"Archivo",sans-serif;color:var(--line);letter-spacing:.04em}
+.empty p{color:var(--muted);line-height:1.7;margin:10px auto 0;max-width:420px;font-size:14.5px}
+.progress-head{padding:18px 20px 0}
+.progress-head .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.progress-head h2{font-size:19px;font-weight:900}
+.progress-head .sub{font-size:13px;color:var(--muted)}
+.pbar{height:10px;background:var(--panel2);border-radius:999px;overflow:hidden;margin:12px 0 4px;border:1px solid var(--line)}
+.pbar i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .4s}
+.daytabs{display:flex;flex-wrap:wrap;gap:6px;padding:14px 20px 18px}
+.daytab{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:700;font-size:13.5px;cursor:pointer;font-family:"Archivo",sans-serif;position:relative}
+.daytab.done{background:var(--teal-bg);border-color:var(--teal);color:var(--teal)}
+.daytab.done::after{content:"✓";position:absolute;top:-7px;right:-4px;font-size:11px;background:var(--teal);color:#fff;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.daytab.current{border-color:var(--accent);background:var(--warn-bg);color:var(--accent)}
+.player{padding:20px}
+.player-top{display:grid;grid-template-columns:240px 1fr;gap:20px}
+@media (max-width:640px){.player-top{grid-template-columns:1fr}}
+.stage{background:var(--panel2);border:1px solid var(--line);border-radius:14px;display:flex;align-items:center;justify-content:center;padding:10px;min-height:210px}
+.stage svg{width:100%;max-width:230px;height:auto}
+.pinfo h3{font-size:24px;font-weight:900}
+.pinfo .part{font-size:12.5px;color:var(--accent);font-weight:800;letter-spacing:.06em}
+.pinfo .target{margin-top:8px;font-size:15px;color:var(--muted)}
+.pinfo .target b{color:var(--ink);font-size:17px}
+.setdots{display:flex;gap:7px;margin-top:14px;flex-wrap:wrap}
+.setdot{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;font-family:"Archivo",sans-serif;background:var(--panel)}
+.setdot.done{background:var(--teal);border-color:var(--teal);color:#fff}
+.setdot.now{border-color:var(--accent);color:var(--accent)}
+.counter{margin-top:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.tapbtn{width:118px;height:118px;border-radius:50%;border:0;background:var(--accent);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(232,73,15,.35);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.tapbtn .n{font-size:42px;font-weight:900;font-family:"Archivo",sans-serif;line-height:1}
+.tapbtn .t{font-size:12px;font-weight:700;margin-top:2px}
+.tapbtn:active{transform:scale(.96)}
+.counter-side{display:flex;flex-direction:column;gap:8px}
+.minirow{display:flex;gap:8px;flex-wrap:wrap}
+.timer-display{font-family:"Archivo",sans-serif;font-size:52px;font-weight:900;line-height:1;min-width:130px;text-align:center}
+.restbox{display:none;margin-top:16px;background:var(--warn-bg);border:1.5px dashed var(--accent);border-radius:12px;padding:14px 16px;align-items:center;gap:14px;flex-wrap:wrap}
+.restbox.show{display:flex}
+.restbox .rt{font-family:"Archivo",sans-serif;font-size:34px;font-weight:900;color:var(--accent)}
+.restbox p{margin:0;font-size:13.5px;font-weight:700}
+.exlist{padding:6px 20px 20px;display:flex;flex-direction:column;gap:10px}
+.exrow{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--panel);cursor:pointer;text-align:left;width:100%;font-family:inherit;color:var(--ink)}
+.exrow.now{border-color:var(--accent)}
+.exrow.done{opacity:.62}
+.exrow .thumb{width:64px;height:52px;flex:none;background:var(--panel2);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.exrow .thumb svg{width:58px;height:46px}
+.exrow .nm{font-weight:800;font-size:15px}
+.exrow .dt{font-size:12.5px;color:var(--muted)}
+.exrow .st{margin-left:auto;font-size:12px;font-weight:800;color:var(--teal);white-space:nowrap}
+.exrow .st.doing{color:var(--accent)}
+.dayfoot{padding:0 20px 20px;display:flex;gap:10px;flex-wrap:wrap}
+.voicebar{display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:14px 20px;border-top:1px solid var(--line)}
+.voicebar label{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;cursor:pointer;min-height:36px}
+.voicebar input{width:19px;height:19px;accent-color:var(--accent)}
+.voicebar .hint{font-size:12px;color:var(--muted)}
+.history{padding:20px}
+.history h2{font-size:17px;font-weight:900;margin-bottom:6px}
+.history .sub{font-size:13px;color:var(--muted);margin-bottom:14px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:16px}
+.cal .cd{aspect-ratio:1;border-radius:8px;background:var(--panel2);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;color:var(--muted);padding:2px;text-align:center;line-height:1.3}
+.cal .cd.on{background:var(--teal-bg);border-color:var(--teal);color:var(--teal);font-weight:700}
+.cal .cd b{font-size:12px}
+.hrow{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:11px 2px;font-size:13.5px;flex-wrap:wrap}
+.hrow .tag{font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px}
+.tag.ok{background:var(--teal-bg);color:var(--teal)}
+.tag.mid{background:var(--warn-bg);color:var(--accent)}
+.hrow .meta{color:var(--muted);font-size:12.5px}
+.hrow time{margin-left:auto;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.done-all{padding:36px 26px;text-align:center}
+.done-all .trophy{font-size:46px}
+.done-all h2{font-size:26px;font-weight:900;margin-top:8px}
+.done-all p{color:var(--muted);line-height:1.7}
+.done-all .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.modal-wrap{display:none;position:fixed;inset:0;background:rgba(10,14,16,.55);z-index:50;align-items:center;justify-content:center;padding:18px}
+.modal-wrap.show{display:flex}
+.modal{background:var(--panel);color:var(--ink);border-radius:16px;max-width:420px;width:100%;padding:24px;box-shadow:var(--shadow)}
+.modal h3{font-size:18px;font-weight:900}
+.modal p{color:var(--muted);line-height:1.7;font-size:14px}
+.modal .row{display:flex;gap:10px;margin-top:18px}
+.modal .row .btn{flex:1}
+footer{margin-top:22px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.7;padding:0 12px}
+/* ---- human outline animations ---- */
+.fig{stroke:var(--ink);stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fig .head{fill:var(--panel)}
+.fig .accent-limb{stroke:var(--accent)}
+@keyframes pushupMove{0%,100%{transform:translateY(0)}50%{transform:translateY(13px)}}
+.anim-pushup{animation:pushupMove 1.6s ease-in-out infinite;transform-origin:center}
+@keyframes squatMove{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(10px) scaleY(.88)}}
+.anim-squat{animation:squatMove 1.8s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes plankSway{0%,100%{transform:rotate(0deg)}50%{transform:rotate(1.6deg)}}
+.anim-plank{animation:plankSway 2.4s ease-in-out infinite;transform-origin:20% 80%}
+@keyframes crunchMove{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-24deg)}}
+.anim-crunch{animation:crunchMove 1.7s ease-in-out infinite;transform-origin:88px 108px}
+@keyframes bridgeMove{0%,100%{transform:translateY(0)}50%{transform:translateY(-11px)}}
+.anim-bridge{animation:bridgeMove 1.8s ease-in-out infinite}
+@keyframes lungeMove{0%,100%{transform:translateY(0)}50%{transform:translateY(9px)}}
+.anim-lunge{animation:lungeMove 1.7s ease-in-out infinite}
+@keyframes calfMove{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.anim-calf{animation:calfMove 1.4s ease-in-out infinite}
+@keyframes legSwing1{0%,100%{transform:rotate(14deg)}50%{transform:rotate(-16deg)}}
+@keyframes legSwing2{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(14deg)}}
+.anim-leg1{animation:legSwing1 .8s ease-in-out infinite;transform-origin:100px 74px}
+.anim-leg2{animation:legSwing2 .8s ease-in-out infinite;transform-origin:100px 74px}
+@keyframes kickMove{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-30deg)}}
+.anim-kick{animation:kickMove 1.6s ease-in-out infinite;transform-origin:78px 96px}
+@keyframes raiseMove{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-38deg)}}
+.anim-raise{animation:raiseMove 2s ease-in-out infinite;transform-origin:66px 110px}
+@media (prefers-reduced-motion: reduce){
+  .anim-pushup,.anim-squat,.anim-plank,.anim-crunch,.anim-bridge,.anim-lunge,.anim-calf,.anim-leg1,.anim-leg2,.anim-kick,.anim-raise{animation:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <h1>徒手健身<em>挑戰</em></h1>
+      <p>不用器材，在家就能練。選好部位、天數與強度，課表一次排定、開始後不變動；進度自動存在這台裝置，隨時可以接著練。</p>
+    </div>
+    <div class="hero-stats">
+      <div class="hstat"><b class="num" id="statDays">0</b><span>累計完成天數</span></div>
+      <div class="hstat"><b class="num" id="statChallenges">0</b><span>完成挑戰次數</span></div>
+      <div class="hstat"><b class="num" id="statStreak">0</b><span>目前連續天數</span></div>
+    </div>
+  </header>
+
+  <div class="resume-banner" id="resumeBanner">
+    <div>
+      <b>你有一個未完成的挑戰</b>
+      <p id="resumeText"></p>
+    </div>
+    <button class="btn" id="resumeBtn" type="button">繼續訓練 →</button>
+  </div>
+  <div style="height:14px"></div>
+
+  <div class="layout">
+    <!-- LEFT: setup -->
+    <aside class="panel side" id="sidePanel">
+      <h2>挑戰設定 <span class="locktag" id="lockTag" style="display:none">已鎖定 · 進行中</span></h2>
+      <form id="setupForm">
+        <fieldset id="fsParts">
+          <legend>1 · 訓練部位（可多選）— 已選 <b id="partCount">0</b> 個</legend>
+          <div class="chips" id="partChips"></div>
+        </fieldset>
+        <fieldset id="fsDays">
+          <legend>2 · 訓練日數（連續不休息）</legend>
+          <div class="seg" id="daySeg"></div>
+        </fieldset>
+        <fieldset id="fsLevel">
+          <legend>3 · 強度</legend>
+          <div class="seg seg3" id="levelSeg"></div>
+          <p class="int-note" id="levelNote"></p>
+        </fieldset>
+        <button class="btn btn-accent" id="startBtn" type="submit">開始挑戰 · 生成課表</button>
+      </form>
+      <div class="locked-note" id="lockedNote">挑戰進行中，設定與課表已鎖定，不會變動。想換計畫時，先用下方按鈕把目前進度存進紀錄，再重新開始。</div>
+      <div class="side-actions" id="sideActions">
+        <button class="btn btn-ghost" id="saveRestartBtn" type="button">儲存進度並重新開始</button>
+      </div>
+    </aside>
+
+    <!-- RIGHT: workout -->
+    <div class="main">
+      <section class="panel" id="planPanel">
+        <div class="empty" id="emptyState">
+          <div class="big">READY?</div>
+          <p>在左邊選好訓練部位、天數和強度，按下「開始挑戰」，這裡就會出現你的每日課表：每一天的動作、人形輪廓動畫、組數與次數都排好了。</p>
+        </div>
+
+        <div id="planView" style="display:none">
+          <div class="progress-head">
+            <div class="row">
+              <h2 id="planTitle">我的課表</h2>
+              <span class="sub" id="planSub"></span>
+            </div>
+            <div class="pbar"><i id="pbarFill" style="width:0%"></i></div>
+            <span class="sub" id="pbarText"></span>
+          </div>
+          <div class="daytabs" id="dayTabs"></div>
+
+          <div class="player" id="player">
+            <div class="player-top">
+              <div class="stage" id="stage"></div>
+              <div class="pinfo">
+                <div class="part" id="pPart"></div>
+                <h3 id="pName"></h3>
+                <p class="target" id="pTarget"></p>
+                <div class="setdots" id="setDots"></div>
+                <div class="counter" id="repCounter">
+                  <button class="tapbtn" id="tapBtn" type="button" aria-label="點一下計一次">
+                    <span class="n num" id="tapNum">0</span><span class="t">點我計次</span>
+                  </button>
+                  <div class="counter-side">
+                    <div class="minirow">
+                      <button class="btn btn-ghost btn-sm" id="minusBtn" type="button">−1</button>
+                      <button class="btn btn-ghost btn-sm" id="resetRepBtn" type="button">歸零</button>
+                    </div>
+                    <button class="btn btn-teal" id="setDoneBtn" type="button">完成這一組 ✓</button>
+                  </div>
+                </div>
+                <div class="counter" id="timeCounter" style="display:none">
+                  <div class="timer-display num" id="timerDisplay">0:00</div>
+                  <div class="counter-side">
+                    <div class="minirow">
+                      <button class="btn btn-ghost btn-sm" id="timerToggleBtn" type="button">開始計時</button>
+                      <button class="btn btn-ghost btn-sm" id="timerResetBtn" type="button">重設</button>
+                    </div>
+                    <button class="btn btn-teal" id="timeDoneBtn" type="button">完成這一組 ✓</button>
+                  </div>
+                </div>
+                <div class="restbox" id="restBox">
+                  <span class="rt num" id="restNum">60</span>
+                  <p>組間休息<br><span style="color:var(--muted);font-weight:500" id="restNext"></span></p>
+                  <button class="btn btn-ghost btn-sm" id="restSkipBtn" type="button" style="margin-left:auto">跳過休息 →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="exlist" id="exList"></div>
+          <div class="dayfoot">
+            <span class="sub" id="dayHint" style="align-self:center;font-size:13px;color:var(--muted)"></span>
+          </div>
+          <div class="voicebar">
+            <label><input type="checkbox" id="voiceToggle" checked> 語音提醒（中文）</label>
+            <label><input type="checkbox" id="beepToggle" checked> 提示音效</label>
+            <span class="hint">開始、換動作、休息結束與完成時會出聲提醒</span>
+          </div>
+        </div>
+
+        <div class="done-all" id="doneAll" style="display:none">
+          <div class="trophy" aria-hidden="true">🏆</div>
+          <h2>挑戰完成！</h2>
+          <p id="doneAllText"></p>
+          <div class="row">
+            <button class="btn btn-accent" id="againBtn" type="button" style="width:auto;margin-top:0">用同樣設定再練一次</button>
+            <button class="btn btn-ghost" id="newPlanBtn" type="button">回左邊重新選</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel history" id="historyPanel">
+        <h2>本機紀錄</h2>
+        <p class="sub">最近 28 天有完成訓練的日子會亮起來。紀錄只存在這台裝置的瀏覽器裡，不用登入。</p>
+        <div class="cal" id="calGrid"></div>
+        <div id="historyList"></div>
+      </section>
+    </div>
+  </div>
+
+  <footer>徒手訓練請量力而為：動作中若有疼痛請立即停止。計時與計次以你的實際完成為準，慢慢進步比一次到位更重要。</footer>
+</div>
+
+<div class="modal-wrap" id="modalWrap">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle"></h3>
+    <p id="modalText"></p>
+    <div class="row">
+      <button class="btn btn-ghost" id="modalCancel" type="button">取消</button>
+      <button class="btn btn-accent" id="modalOk" type="button" style="margin-top:0;width:auto">確認</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============ 資料 ============ */
+var PARTS = [
+  {id:"chest", name:"胸部"},
+  {id:"arm", name:"手臂"},
+  {id:"forearm", name:"小臂"},
+  {id:"abs", name:"腹部"},
+  {id:"glute", name:"臀部"},
+  {id:"thigh", name:"大腿"},
+  {id:"calf", name:"小腿"}
+];
+var PART_NAME = {}; PARTS.forEach(function(p){ PART_NAME[p.id]=p.name; });
+
+/* type: reps=計次, time=計時(秒) ; mod=次數倍率 ; anim=動畫種類 */
+var EXERCISES = {
+  chest:[
+    {id:"pushup", name:"標準伏地挺身", type:"reps", anim:"pushup", mod:1},
+    {id:"widepushup", name:"寬距伏地挺身", type:"reps", anim:"pushup", mod:0.9},
+    {id:"inclinepushup", name:"上斜伏地挺身（扶椅）", type:"reps", anim:"pushup", mod:1.1}
+  ],
+  arm:[
+    {id:"diamond", name:"鑽石伏地挺身", type:"reps", anim:"pushup", mod:0.7},
+    {id:"dips", name:"三頭肌撐體（椅子）", type:"reps", anim:"dip", mod:0.9},
+    {id:"deskpushup", name:"桌面反向撐體", type:"reps", anim:"dip", mod:1}
+  ],
+  forearm:[
+    {id:"fistplank", name:"拳頭平板支撐", type:"time", anim:"plank", mod:0.8},
+    {id:"fingerpushup", name:"指尖伏地挺身", type:"reps", anim:"pushup", mod:0.5},
+    {id:"wristhold", name:"反手手腕支撐", type:"time", anim:"plank", mod:0.6}
+  ],
+  abs:[
+    {id:"crunch", name:"捲腹", type:"reps", anim:"crunch", mod:1.2},
+    {id:"plank", name:"平板支撐", type:"time", anim:"plank", mod:1},
+    {id:"mountain", name:"登山者", type:"reps", anim:"mountain", mod:1.6},
+    {id:"legraise", name:"仰臥抬腿", type:"reps", anim:"legraise", mod:0.9}
+  ],
+  glute:[
+    {id:"bridge", name:"臀橋", type:"reps", anim:"bridge", mod:1.2},
+    {id:"onebridge", name:"單腳臀橋", type:"reps", anim:"bridge", mod:0.8},
+    {id:"donkey", name:"驢踢（後抬腿）", type:"reps", anim:"donkey", mod:1},
+    {id:"kickback", name:"跪姿後踢", type:"reps", anim:"donkey", mod:1.1}
+  ],
+  thigh:[
+    {id:"squat", name:"深蹲", type:"reps", anim:"squat", mod:1.2},
+    {id:"lunge", name:"弓箭步", type:"reps", anim:"lunge", mod:0.9},
+    {id:"wallsit", name:"靠牆靜蹲", type:"time", anim:"wallsit", mod:1.4},
+    {id:"jumpsquat", name:"跳躍深蹲", type:"reps", anim:"squat", mod:0.7}
+  ],
+  calf:[
+    {id:"calfraise", name:"站姿提踵", type:"reps", anim:"calf", mod:1.4},
+    {id:"onecalf", name:"單腳提踵", type:"reps", anim:"calf", mod:1},
+    {id:"jumpcalf", name:"跳躍提踵", type:"reps", anim:"calf", mod:1.1}
+  ]
+};
+var LEVELS = [
+  {name:"初階", sets:3, reps:10, rest:60, time:20, note:"3 組 × 約 10 下 · 組間休息 60 秒 · 計時動作 20 秒。適合剛開始或想輕鬆養成習慣。"},
+  {name:"中階", sets:4, reps:13, rest:45, time:30, note:"4 組 × 約 13 下 · 組間休息 45 秒 · 計時動作 30 秒。有運動習慣、想穩定進步選這個。"},
+  {name:"進階", sets:4, reps:18, rest:30, time:45, note:"4 組 × 約 18 下 · 組間休息 30 秒 · 計時動作 45 秒。組數多、休息短，挑戰肌耐力。"}
+];
+var DAY_OPTIONS = [7,14,21,28];
+
+/* ============ 人形輪廓 SVG ============ */
+function figSVG(kind){
+  var head='<circle class="head" cx="HEADX" cy="HEADY" r="11"/>';
+  function svg(inner){ return '<svg viewBox="0 0 200 140" class="fig" role="img" aria-label="動作示意人形動畫">'+inner+'</svg>'; }
+  if(kind==="pushup"||kind==="mountain"){
+    var legs = kind==="mountain"
+      ? '<g class="anim-leg1"><line x1="100" y1="74" x2="140" y2="98"/><line x1="140" y1="98" x2="168" y2="94"/></g><g class="anim-leg2"><line x1="100" y1="74" x2="138" y2="106"/><line x1="138" y1="106" x2="166" y2="110"/></g>'
+      : '<line x1="100" y1="74" x2="146" y2="96"/><line x1="146" y1="96" x2="172" y2="100"/>';
+    return svg('<g class="anim-pushup">'+head.replace("HEADX",42).replace("HEADY",52)
+      +'<line x1="52" y1="60" x2="100" y2="74"/><line x1="56" y1="62" x2="52" y2="96" class="accent-limb"/><line x1="52" y1="96" x2="52" y2="112"/>'+legs+'</g>'
+      +'<line x1="14" y1="114" x2="186" y2="114" stroke-dasharray="3 7"/>');
+  }
+  if(kind==="plank"){
+    return svg('<g class="anim-plank">'+head.replace("HEADX",40).replace("HEADY",56)
+      +'<line x1="50" y1="64" x2="104" y2="76"/><line x1="54" y1="66" x2="58" y2="100" class="accent-limb"/><line x1="58" y1="100" x2="72" y2="104"/><line x1="104" y1="76" x2="150" y2="98"/><line x1="150" y1="98" x2="176" y2="102"/></g>'
+      +'<line x1="14" y1="106" x2="186" y2="106" stroke-dasharray="3 7"/>');
+  }
+  if(kind==="squat"||kind==="wallsit"){
+    return svg('<g class="anim-squat">'+head.replace("HEADX",100).replace("HEADY",26)
+      +'<line x1="100" y1="38" x2="100" y2="76"/><line x1="100" y1="48" x2="72" y2="62" class="accent-limb"/><line x1="100" y1="48" x2="128" y2="62" class="accent-limb"/>'
+      +'<line x1="100" y1="76" x2="80" y2="98"/><line x1="80" y1="98" x2="82" y2="122"/><line x1="100" y1="76" x2="120" y2="98"/><line x1="120" y1="98" x2="118" y2="122"/></g>'
+      +(kind==="wallsit"?'<line x1="52" y1="14" x2="52" y2="126"/>':'')
+      +'<line x1="30" y1="126" x2="170" y2="126" stroke-dasharray="3 7"/>');
+  }
+  if(kind==="crunch"){
+    return svg(head.replace("HEADX",66).replace("HEADY",88)
+      +'<g class="anim-crunch"><line x1="88" y1="108" x2="64" y2="92"/><line x1="70" y1="96" x2="52" y2="104" class="accent-limb"/></g>'
+      +'<line x1="88" y1="108" x2="128" y2="108"/><line x1="128" y1="108" x2="140" y2="84"/><line x1="140" y1="84" x2="158" y2="106"/>'
+      +'<line x1="20" y1="112" x2="180" y2="112" stroke-dasharray="3 7"/>');
+  }
+  if(kind==="legraise"){
+    return svg(head.replace("HEADX",34).replace("HEADY",102)
+      +'<line x1="44" y1="108" x2="66" y2="110"/><line x1="48" y1="106" x2="26" y2="116" class="accent-limb"/>'
+      +'<g class="anim-raise"><line x1="66" y1="110" x2="118" y2="108"/><line x1="118" y1="108" x2="152" y2="110"/></g>'
+      +'<line x1="16" y1="118" x2="184" y2="118" stroke-dasharray="3 7"/>');
+  }
+  if(kind==="bridge"){
+    return svg('<g class="anim-bridge"><line x1="52" y1="98" x2="96" y2="98" class="accent-limb"/></g>'
+      +head.replace("HEADX",30).replace("HEADY",100)
+      +'<line x1="40" y1="106" x2="96" y2="104"/><line x1="96" y1="104" x2="122" y2="82"/><line x1="122" y1="82" x2="126" y2="110"/><line x1="96" y1="104" x2="140" y2="106"/>'
+      +'<line x1="14" y1="114" x2="186" y2="114" stroke-dasharray="3 7"/>');
+  }
+  if(kind==="donkey"){
+    return svg(head.replace("HEADX",40).replace("HEADY",66)
+      +'<line x1="50" y1="74" x2="92" y2="94"/><line x1="54" y1="78" x2="50" y2="110" class="accent-limb"/><line x1="92" y1="94" x2="94" y2="116"/>'
+      +'<g class="anim-kick"><line x1="92" y1="94" x2="124" y2="86"/><line x1="124" y1="86" x2="150" y2="66"/></g>'
+      +'<line x1="14" y1="118" x2="186" y2="118" stroke-dasharray="3 7"/>');
+  }
+  if(kind==="lunge"){
+    return svg('<g class="anim-lunge">'+head.replace("HEADX",100).replace("HEADY",22)
+      +'<line x1="100" y1="34" x2="100" y2="70"/><line x1="100" y1="44" x2="76" y2="58" class="accent-limb"/><line x1="100" y1="44" x2="124" y2="58" class="accent-limb"/>'
+      +'<line x1="100" y1="70" x2="78" y2="92"/><line x1="78" y1="92" x2="66" y2="120"/><line x1="100" y1="70" x2="124" y2="90"/><line x1="124" y1="90" x2="140" y2="104"/></g>'
+      +'<line x1="26" y1="124" x2="174" y2="124" stroke-dasharray="3 7"/>');
+  }
+  if(kind==="dip"){
+    return svg('<rect x="118" y="62" width="52" height="8" rx="3"/><line x1="126" y1="70" x2="126" y2="122"/><line x1="162" y1="70" x2="162" y2="122"/>'
+      +'<g class="anim-lunge">'+head.replace("HEADX",88).replace("HEADY",30)
+      +'<line x1="90" y1="42" x2="94" y2="74"/><line x1="92" y1="48" x2="122" y2="64" class="accent-limb"/><line x1="94" y1="74" x2="72" y2="96"/><line x1="72" y1="96" x2="74" y2="120"/><line x1="94" y1="74" x2="112" y2="94"/><line x1="112" y1="94" x2="128" y2="108"/></g>'
+      +'<line x1="20" y1="124" x2="180" y2="124" stroke-dasharray="3 7"/>');
+  }
+  /* calf / default standing */
+  return svg('<g class="anim-calf">'+head.replace("HEADX",100).replace("HEADY",24)
+    +'<line x1="100" y1="36" x2="100" y2="78"/><line x1="100" y1="46" x2="76" y2="60" class="accent-limb"/><line x1="100" y1="46" x2="124" y2="60" class="accent-limb"/>'
+    +'<line x1="100" y1="78" x2="92" y2="118"/><line x1="100" y1="78" x2="108" y2="118"/><line x1="92" y1="118" x2="82" y2="118"/><line x1="108" y1="118" x2="118" y2="118"/></g>'
+    +'<line x1="30" y1="124" x2="170" y2="124" stroke-dasharray="3 7"/>');
+}
+
+/* ============ 狀態與儲存 ============ */
+var LS_ACTIVE="bw_challenge_active_v1", LS_HISTORY="bw_challenge_history_v1", LS_LAST="bw_challenge_last_v1";
+function loadJSON(k){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ return null; } }
+function saveJSON(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function removeKey(k){ try{ localStorage.removeItem(k); }catch(e){} }
+
+var challenge = loadJSON(LS_ACTIVE);   /* 進行中挑戰或 null */
+var histRecs = loadJSON(LS_HISTORY) || [];
+var selParts = {}, selDays = 7, selLevel = 1;
+PARTS.forEach(function(p){ selParts[p.id]=false; });
+selParts.chest = true; selParts.abs = true;
+
+var viewDay = 1;          /* 目前查看的天 */
+var repCount = 0;
+var timerLeft = 0, timerInt = null, timerRunning = false;
+var restInt = null;
+var audioCtx = null;
+
+/* ============ 課表生成（生成後固定不變） ============ */
+function generatePlan(parts, totalDays, levelIdx){
+  var lv = LEVELS[levelIdx];
+  var counters = {}; parts.forEach(function(p){ counters[p]=0; });
+  var plan = [];
+  var perDay = parts.length===1 ? 4 : 5;
+  for(var d=0; d<totalDays; d++){
+    var week = Math.floor(d/7);
+    var exs = [];
+    for(var i=0;i<perDay;i++){
+      var part = parts[(d+i)%parts.length];
+      var pool = EXERCISES[part];
+      var ex = pool[counters[part]%pool.length]; counters[part]++;
+      var item = { exId:ex.id, name:ex.name, part:part, anim:ex.anim, type:ex.type, sets:lv.sets, rest:lv.rest };
+      if(ex.type==="reps"){ item.target = Math.max(4, Math.round((lv.reps + week*2) * ex.mod)); }
+      else { item.target = Math.round((lv.time + week*5) * ex.mod); }
+      exs.push(item);
+    }
+    plan.push({ day:d+1, exercises:exs });
+  }
+  return plan;
+}
+function newProgress(plan){
+  var days = {};
+  plan.forEach(function(d){
+    days[d.day] = { exStates: d.exercises.map(function(){ return {doneSets:0, done:false}; }), done:false };
+  });
+  return { current:{day:1, exIdx:0}, days:days, completedDays:[] };
+}
+
+/* ============ 聲音 ============ */
+function voiceOn(){ var el=document.getElementById("voiceToggle"); return !el || el.checked; }
+function beepOn(){ var el=document.getElementById("beepToggle"); return !el || el.checked; }
+function speak(text){
+  if(!voiceOn()) return;
+  try{
+    if(!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-TW"; u.rate = 1.02;
+    var vs = speechSynthesis.getVoices();
+    for(var i=0;i<vs.length;i++){ if(vs[i].lang && vs[i].lang.indexOf("zh")===0){ u.voice=vs[i]; break; } }
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function beep(freq, dur, delay){
+  if(!beepOn()) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var t = audioCtx.currentTime + (delay||0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type="sine"; o.frequency.value=freq||880;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.22,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+(dur||0.16));
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t+(dur||0.16)+0.05);
+  }catch(e){}
+}
+function chime(){ beep(660,.14,0); beep(880,.14,.16); beep(1320,.22,.32); }
+
+/* ============ 設定區 UI ============ */
+var partChips=document.getElementById("partChips");
+PARTS.forEach(function(p){
+  var d=document.createElement("div"); d.className="chip";
+  d.innerHTML='<input type="checkbox" id="part-'+p.id+'" '+(selParts[p.id]?"checked":"")+'><label for="part-'+p.id+'">'+p.name+'</label>';
+  partChips.appendChild(d);
+  d.querySelector("input").addEventListener("change", function(ev){
+    selParts[p.id]=ev.target.checked; updateSetupUI();
+  });
+});
+var daySeg=document.getElementById("daySeg");
+DAY_OPTIONS.forEach(function(n){
+  var d=document.createElement("div"); d.className="chip";
+  d.innerHTML='<input type="radio" name="days" id="days-'+n+'" '+(selDays===n?"checked":"")+'><label for="days-'+n+'">'+n+' 日</label>';
+  daySeg.appendChild(d);
+  d.querySelector("input").addEventListener("change", function(){ selDays=n; updateSetupUI(); });
+});
+var levelSeg=document.getElementById("levelSeg");
+LEVELS.forEach(function(lv,i){
+  var d=document.createElement("div"); d.className="chip";
+  d.innerHTML='<input type="radio" name="level" id="level-'+i+'" '+(selLevel===i?"checked":"")+'><label for="level-'+i+'">'+lv.name+'</label>';
+  levelSeg.appendChild(d);
+  d.querySelector("input").addEventListener("change", function(){ selLevel=i; updateSetupUI(); });
+});
+function selectedParts(){ return PARTS.filter(function(p){ return selParts[p.id]; }).map(function(p){ return p.id; }); }
+function updateSetupUI(){
+  var n = selectedParts().length;
+  document.getElementById("partCount").textContent = n;
+  document.getElementById("levelNote").textContent = LEVELS[selLevel].note + " 每滿一週次數 +2 下、計時 +5 秒，循序漸進。";
+  document.getElementById("startBtn").disabled = (n===0) || !!challenge;
+}
+function setSetupLocked(locked){
+  ["fsParts","fsDays","fsLevel"].forEach(function(id){
+    var fs=document.getElementById(id);
+    var inputs=fs.querySelectorAll("input");
+    for(var i=0;i<inputs.length;i++) inputs[i].disabled = locked;
+  });
+  document.getElementById("startBtn").style.display = locked ? "none" : "";
+  document.getElementById("lockTag").style.display = locked ? "" : "none";
+  document.getElementById("lockedNote").className = "locked-note"+(locked?" show":"");
+  document.getElementById("sideActions").className = "side-actions"+(locked?" show":"");
+}
+
+/* ============ 課表 / 進度渲染 ============ */
+function curDayData(){ return challenge.plan[viewDay-1]; }
+function curExState(){
+  var c = challenge.progress.current;
+  return challenge.progress.days[c.day].exStates[c.exIdx];
+}
+function renderPlan(){
+  var has = !!challenge;
+  document.getElementById("emptyState").style.display = has ? "none" : "";
+  document.getElementById("planView").style.display = has ? "" : "none";
+  document.getElementById("doneAll").style.display = "none";
+  if(!has){ setSetupLocked(false); updateSetupUI(); renderResume(); return; }
+  setSetupLocked(true);
+  var doneCount = challenge.progress.completedDays.length;
+  var total = challenge.totalDays;
+  document.getElementById("planTitle").textContent =
+    challenge.parts.map(function(p){return PART_NAME[p];}).join(" · ") + " — " + total + " 日挑戰";
+  document.getElementById("planSub").textContent = "強度：" + LEVELS[challenge.level].name + " · 課表已鎖定";
+  var pct = Math.round(doneCount/total*100);
+  document.getElementById("pbarFill").style.width = pct + "%";
+  document.getElementById("pbarText").textContent = "已完成 " + doneCount + " / " + total + " 天（" + pct + "%）";
+  /* day tabs */
+  var tabs = document.getElementById("dayTabs"); tabs.innerHTML="";
+  challenge.plan.forEach(function(d){
+    var b=document.createElement("button"); b.type="button"; b.className="daytab num";
+    b.textContent = d.day;
+    if(challenge.progress.days[d.day].done) b.className += " done";
+    if(d.day===viewDay) b.className += " current";
+    b.setAttribute("aria-label","第 "+d.day+" 天");
+    b.addEventListener("click", function(){ viewDay = d.day; stopTimers(); resetCountersForCurrent(); renderPlan(); });
+    tabs.appendChild(b);
+  });
+  renderPlayer();
+  renderExList();
+  renderResume();
+}
+function resetCountersForCurrent(){
+  repCount = 0;
+  var c = challenge.progress.current;
+  if(c.day !== viewDay){ /* 查看別天時，播放器仍顯示進行中的那天動作 */ }
+  var dayData = challenge.plan[c.day-1];
+  var ex = dayData.exercises[c.exIdx];
+  timerLeft = ex.type==="time" ? ex.target : 0;
+  timerRunning = false;
+}
+function renderPlayer(){
+  var c = challenge.progress.current;
+  var dayData = challenge.plan[c.day-1];
+  var ex = dayData.exercises[c.exIdx];
+  var st = curExState();
+  document.getElementById("stage").innerHTML = figSVG(ex.anim);
+  document.getElementById("pPart").textContent = "第 " + c.day + " 天 · " + PART_NAME[ex.part] + " · 動作 " + (c.exIdx+1) + " / " + dayData.exercises.length;
+  document.getElementById("pName").textContent = ex.name;
+  document.getElementById("pTarget").innerHTML = ex.type==="reps"
+    ? "目標：<b>" + ex.sets + " 組 × " + ex.target + " 下</b> · 組間休息 " + ex.rest + " 秒"
+    : "目標：<b>" + ex.sets + " 組 × " + ex.target + " 秒</b> · 組間休息 " + ex.rest + " 秒";
+  var dots = document.getElementById("setDots"); dots.innerHTML="";
+  for(var i=0;i<ex.sets;i++){
+    var s=document.createElement("span"); s.className="setdot num"; s.textContent=i+1;
+    if(i < st.doneSets) s.className += " done";
+    else if(i === st.doneSets) s.className += " now";
+    dots.appendChild(s);
+  }
+  var isReps = ex.type==="reps";
+  document.getElementById("repCounter").style.display = isReps ? "" : "none";
+  document.getElementById("timeCounter").style.display = isReps ? "none" : "";
+  document.getElementById("tapNum").textContent = repCount;
+  updateTimerDisplay();
+  document.getElementById("timerToggleBtn").textContent = timerRunning ? "暫停" : "開始計時";
+  document.getElementById("dayHint").textContent = viewDay!==c.day
+    ? "你正在查看第 " + viewDay + " 天的課表；播放器停在進行中的第 " + c.day + " 天。點該天的分頁即可預覽，完成進度不會被影響。"
+    : "完成今天全部動作後，這一天會自動打勾並前進到下一天。";
+}
+function renderExList(){
+  var list = document.getElementById("exList"); list.innerHTML="";
+  var dayData = curDayData();
+  var c = challenge.progress.current;
+  dayData.exercises.forEach(function(ex, idx){
+    var st = challenge.progress.days[dayData.day].exStates[idx];
+    var b=document.createElement("button"); b.type="button";
+    b.className="exrow" + (st.done?" done":"") + ((dayData.day===c.day && idx===c.exIdx)?" now":"");
+    var targetTxt = ex.type==="reps" ? ex.sets+" 組 × "+ex.target+" 下" : ex.sets+" 組 × "+ex.target+" 秒";
+    var stTxt = st.done ? "已完成 ✓" : (st.doneSets>0 ? "進行中 · "+st.doneSets+"/"+ex.sets+" 組" : targetTxt);
+    b.innerHTML = '<span class="thumb">'+figSVG(ex.anim)+'</span>'
+      + '<span><span class="nm">'+ex.name+'</span><br><span class="dt">'+PART_NAME[ex.part]+' · '+targetTxt+' · 休息 '+ex.rest+' 秒</span></span>'
+      + '<span class="st'+(st.done?"":" doing")+'">'+(st.done?"已完成 ✓":(st.doneSets>0?"進行中 "+st.doneSets+"/"+ex.sets:"未開始"))+'</span>';
+    b.addEventListener("click", function(){
+      if(dayData.day !== challenge.progress.current.day){
+        /* 預覽其他天：只切換查看，不改進行位置 */
+        return;
+      }
+      challenge.progress.current.exIdx = idx;
+      saveJSON(LS_ACTIVE, challenge);
+      stopTimers(); repCount = 0;
+      var e2 = dayData.exercises[idx];
+      timerLeft = e2.type==="time" ? e2.target : 0; timerRunning=false;
+      renderPlan();
+      speak(e2.name + "，" + (e2.type==="reps" ? e2.sets+"組，每組"+e2.target+"下" : e2.sets+"組，每組"+e2.target+"秒"));
+    });
+    list.appendChild(b);
+  });
+}
+
+/* ============ 計次 / 計時 ============ */
+function stopTimers(){
+  if(timerInt){ clearInterval(timerInt); timerInt=null; }
+  timerRunning=false;
+  stopRest();
+}
+function updateTimerDisplay(){
+  var m = Math.floor(timerLeft/60), s = timerLeft%60;
+  document.getElementById("timerDisplay").textContent = m + ":" + (s<10?"0":"") + s;
+}
+document.getElementById("tapBtn").addEventListener("click", function(){
+  if(!challenge) return;
+  repCount++;
+  document.getElementById("tapNum").textContent = repCount;
+  var c=challenge.progress.current;
+  var ex=challenge.plan[c.day-1].exercises[c.exIdx];
+  if(ex.type==="reps" && repCount===ex.target){ beep(1040,.15,0); speak("達到目標 "+ex.target+" 下，可以完成這一組"); }
+  else if(repCount%10===0 && repCount>0){ beep(760,.07,0); }
+});
+document.getElementById("minusBtn").addEventListener("click", function(){
+  repCount=Math.max(0,repCount-1); document.getElementById("tapNum").textContent=repCount;
+});
+document.getElementById("resetRepBtn").addEventListener("click", function(){
+  repCount=0; document.getElementById("tapNum").textContent=0;
+});
+document.getElementById("timerToggleBtn").addEventListener("click", function(){
+  if(!challenge) return;
+  if(timerRunning){ stopTimers(); renderPlayer(); return; }
+  if(timerLeft<=0){
+    var c=challenge.progress.current;
+    timerLeft = challenge.plan[c.day-1].exercises[c.exIdx].target;
+  }
+  timerRunning = true; renderPlayer();
+  speak("開始計時");
+  timerInt = setInterval(function(){
+    timerLeft--;
+    updateTimerDisplay();
+    if(timerLeft===10){ speak("剩十秒"); beep(880,.12,0); }
+    if(timerLeft<=0){
+      stopTimers(); chime(); speak("時間到，這一組完成");
+      completeSet(true);
+    }
+  },1000);
+});
+document.getElementById("timerResetBtn").addEventListener("click", function(){
+  if(!challenge) return;
+  stopTimers();
+  var c=challenge.progress.current;
+  timerLeft = challenge.plan[c.day-1].exercises[c.exIdx].target;
+  renderPlayer();
+});
+document.getElementById("setDoneBtn").addEventListener("click", function(){ completeSet(false); });
+document.getElementById("timeDoneBtn").addEventListener("click", function(){ stopTimers(); completeSet(false); });
+
+/* ============ 完成一組 / 休息 / 換動作 ============ */
+function completeSet(auto){
+  if(!challenge) return;
+  var c = challenge.progress.current;
+  var dayData = challenge.plan[c.day-1];
+  var ex = dayData.exercises[c.exIdx];
+  var st = curExState();
+  if(st.done) return;
+  st.doneSets++;
+  repCount = 0;
+  saveJSON(LS_ACTIVE, challenge);
+  var exDone = st.doneSets >= ex.sets;
+  if(exDone){
+    st.done = true;
+    saveJSON(LS_ACTIVE, challenge);
+    chime();
+    /* 找下一個未完成動作 */
+    var next = -1;
+    for(var i=0;i<dayData.exercises.length;i++){
+      if(!challenge.progress.days[c.day].exStates[i].done){ next=i; break; }
+    }
+    if(next===-1){ finishDay(); return; }
+    speak(ex.name+"完成！下一個動作：" + dayData.exercises[next].name);
+    c.exIdx = next;
+    var ne = dayData.exercises[next];
+    timerLeft = ne.type==="time" ? ne.target : 0;
+    saveJSON(LS_ACTIVE, challenge);
+    renderPlan();
+    startRest(ex.rest, "下一個：" + ne.name);
+  } else {
+    if(!auto) speak("這一組完成，休息 " + ex.rest + " 秒");
+    beep(880,.12,0); beep(1174,.18,.14);
+    timerLeft = ex.type==="time" ? ex.target : 0;
+    renderPlan();
+    startRest(ex.rest, "下一組：" + ex.name + "（第 " + (st.doneSets+1) + " 組）");
+  }
+}
+function startRest(seconds, nextText){
+  stopRest();
+  var left = seconds;
+  var box=document.getElementById("restBox");
+  document.getElementById("restNum").textContent = left;
+  document.getElementById("restNext").textContent = nextText;
+  box.className = "restbox show";
+  restInt = setInterval(function(){
+    left--;
+    document.getElementById("restNum").textContent = Math.max(0,left);
+    if(left===10){ speak("休息剩十秒"); }
+    if(left<=0){
+      stopRest(); chime(); speak("休息結束，繼續");
+      renderPlayer();
+    }
+  },1000);
+}
+function stopRest(){
+  if(restInt){ clearInterval(restInt); restInt=null; }
+  var box=document.getElementById("restBox");
+  if(box) box.className="restbox";
+}
+document.getElementById("restSkipBtn").addEventListener("click", function(){
+  stopRest(); beep(880,.1,0); renderPlayer();
+});
+
+function finishDay(){
+  var c = challenge.progress.current;
+  var dayNum = c.day;
+  challenge.progress.days[dayNum].done = true;
+  if(challenge.progress.completedDays.indexOf(dayNum)===-1) challenge.progress.completedDays.push(dayNum);
+  saveJSON(LS_ACTIVE, challenge);
+  if(dayNum >= challenge.totalDays){
+    finishChallenge();
+    return;
+  }
+  speak("第 " + dayNum + " 天完成，太棒了！明天繼續第 " + (dayNum+1) + " 天");
+  chime();
+  challenge.progress.current = { day: dayNum+1, exIdx: 0 };
+  var ne = challenge.plan[dayNum].exercises[0];
+  timerLeft = ne.type==="time" ? ne.target : 0;
+  viewDay = dayNum+1;
+  saveJSON(LS_ACTIVE, challenge);
+  renderPlan();
+  document.getElementById("planPanel").scrollIntoView({behavior:"smooth", block:"start"});
+}
+function finishChallenge(){
+  var rec = {
+    id: challenge.id, finishedAt: Date.now(), status:"completed",
+    parts: challenge.parts.slice(), totalDays: challenge.totalDays,
+    level: challenge.level, completedDays: challenge.totalDays
+  };
+  histRecs.unshift(rec); saveJSON(LS_HISTORY, histRecs);
+  saveJSON(LS_LAST, { parts: challenge.parts.slice(), totalDays: challenge.totalDays, level: challenge.level });
+  var totalDaysDone = challenge.totalDays;
+  challenge = null; removeKey(LS_ACTIVE);
+  stopTimers();
+  speak("恭喜你，整個挑戰完成了！");
+  chime(); setTimeout(chime, 500);
+  document.getElementById("emptyState").style.display="none";
+  document.getElementById("planView").style.display="none";
+  var da=document.getElementById("doneAll"); da.style.display="";
+  document.getElementById("doneAllText").textContent = "你完成了 " + totalDaysDone + " 天的徒手健身挑戰，這次的紀錄已經存進下方本機紀錄。可以休息一下，或用同樣的設定再挑戰一次。";
+  setSetupLocked(false); updateSetupUI(); renderResume(); renderHistory();
+  da.scrollIntoView({behavior:"smooth", block:"center"});
+}
+
+/* ============ 開始 / 儲存重開 / 接續 ============ */
+document.getElementById("setupForm").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  if(challenge) return;
+  var parts = selectedParts();
+  if(parts.length===0) return;
+  startChallenge(parts, selDays, selLevel);
+  speak("挑戰開始！第 1 天，先做第一個動作");
+  beep(880,.12,0);
+});
+function startChallenge(parts, totalDays, level){
+  var plan = generatePlan(parts, totalDays, level);
+  challenge = {
+    id: "c" + Date.now(),
+    parts: parts.slice(), totalDays: totalDays, level: level,
+    createdAt: Date.now(), plan: plan, progress: newProgress(plan)
+  };
+  saveJSON(LS_ACTIVE, challenge);
+  viewDay = 1; repCount = 0;
+  timerLeft = plan[0].exercises[0].type==="time" ? plan[0].exercises[0].target : 0;
+  timerRunning = false;
+  document.getElementById("doneAll").style.display="none";
+  renderPlan(); renderHistory();
+  document.getElementById("planPanel").scrollIntoView({behavior:"smooth", block:"start"});
+}
+var modalCb = null;
+function showModal(title, text, okText, cb){
+  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalText").textContent = text;
+  document.getElementById("modalOk").textContent = okText;
+  document.getElementById("modalWrap").className = "modal-wrap show";
+  modalCb = cb;
+}
+function hideModal(){ document.getElementById("modalWrap").className="modal-wrap"; modalCb=null; }
+document.getElementById("modalCancel").addEventListener("click", hideModal);
+document.getElementById("modalOk").addEventListener("click", function(){ var cb=modalCb; hideModal(); if(cb) cb(); });
+
+document.getElementById("saveRestartBtn").addEventListener("click", function(){
+  if(!challenge) return;
+  var doneCount = challenge.progress.completedDays.length;
+  showModal("儲存進度並重新開始？",
+    "目前挑戰進行到第 " + challenge.progress.current.day + " 天，已完成 " + doneCount + " / " + challenge.totalDays + " 天。確認後，這次進度會以「未完成」存進本機紀錄，左邊設定解鎖，你可以重新選擇新的挑戰。",
+    "儲存並重新開始",
+    function(){
+      histRecs.unshift({
+        id: challenge.id, finishedAt: Date.now(), status:"incomplete",
+        parts: challenge.parts.slice(), totalDays: challenge.totalDays,
+        level: challenge.level, completedDays: doneCount
+      });
+      saveJSON(LS_HISTORY, histRecs);
+      challenge = null; removeKey(LS_ACTIVE);
+      stopTimers(); viewDay = 1; repCount = 0;
+      renderPlan(); renderHistory();
+      window.scrollTo({top:0, behavior:"smooth"});
+    });
+});
+document.getElementById("againBtn").addEventListener("click", function(){
+  var last = loadJSON(LS_LAST);
+  if(!last) return;
+  document.getElementById("doneAll").style.display="none";
+  startChallenge(last.parts, last.totalDays, last.level);
+  speak("新的挑戰開始，第 1 天加油");
+});
+document.getElementById("newPlanBtn").addEventListener("click", function(){
+  document.getElementById("doneAll").style.display="none";
+  renderPlan();
+  window.scrollTo({top:0, behavior:"smooth"});
+});
+function renderResume(){
+  var banner=document.getElementById("resumeBanner");
+  if(!challenge){ banner.className="resume-banner"; return; }
+  var c=challenge.progress.current;
+  var dayData=challenge.plan[c.day-1];
+  var ex=dayData.exercises[c.exIdx];
+  var st=challenge.progress.days[c.day].exStates[c.exIdx];
+  document.getElementById("resumeText").textContent =
+    "第 " + c.day + " 天 / 共 " + challenge.totalDays + " 天 · 停在「" + ex.name + "」第 " + (st.doneSets+1) + " 組 · 已完成 " + challenge.progress.completedDays.length + " 天";
+  banner.className="resume-banner show";
+}
+document.getElementById("resumeBtn").addEventListener("click", function(){
+  if(!challenge) return;
+  viewDay = challenge.progress.current.day;
+  stopTimers(); resetCountersForCurrent();
+  renderPlan();
+  document.getElementById("player").scrollIntoView({behavior:"smooth", block:"center"});
+  var c=challenge.progress.current;
+  var ex=challenge.plan[c.day-1].exercises[c.exIdx];
+  speak("歡迎回來，繼續第 " + c.day + " 天：" + ex.name);
+});
+
+/* ============ 歷史紀錄 ============ */
+function fmtDate(ts){
+  var d=new Date(ts);
+  return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate();
+}
+function renderHistory(){
+  /* 統計 */
+  var totalDoneDays=0, completedChallenges=0, daySet={};
+  histRecs.forEach(function(h){
+    totalDoneDays += h.completedDays||0;
+    if(h.status==="completed") completedChallenges++;
+  });
+  if(challenge) totalDoneDays += challenge.progress.completedDays.length;
+  document.getElementById("statDays").textContent = totalDoneDays;
+  document.getElementById("statChallenges").textContent = completedChallenges;
+  /* 連續天數：以有紀錄的完成日期（含進行中已完成天）估算 */
+  var dateSet={};
+  histRecs.forEach(function(h){ if(h.completedDays>0) dateSet[fmtDate(h.finishedAt)]=true; });
+  if(challenge && challenge.progress.completedDays.length>0) dateSet[fmtDate(Date.now())]=true;
+  var streak=0, cursor=new Date(); cursor.setHours(0,0,0,0);
+  if(!dateSet[fmtDate(cursor.getTime())]) cursor.setDate(cursor.getDate()-1);
+  while(dateSet[fmtDate(cursor.getTime())]){ streak++; cursor.setDate(cursor.getDate()-1); }
+  document.getElementById("statStreak").textContent = streak;
+  /* 近 28 天格子：用歷史完成日 + 進行中完成天數近似標記最近日期 */
+  var cal=document.getElementById("calGrid"); cal.innerHTML="";
+  var marked={};
+  histRecs.forEach(function(h){
+    for(var i=0;i<(h.completedDays||0);i++){
+      var dd=new Date(h.finishedAt); dd.setDate(dd.getDate()-i);
+      marked[fmtDate(dd.getTime())]=true;
+    }
+  });
+  if(challenge){
+    for(var j=0;j<challenge.progress.completedDays.length;j++){
+      var cd=new Date(); cd.setDate(cd.getDate()-j);
+      marked[fmtDate(cd.getTime())]=true;
+    }
+  }
+  var today=new Date(); today.setHours(0,0,0,0);
+  for(var k=27;k>=0;k--){
+    var day=new Date(today); day.setDate(day.getDate()-k);
+    var key=fmtDate(day.getTime());
+    var cell=document.createElement("div");
+    cell.className="cal-cell cd"+(marked[key]?" on":"");
+    cell.innerHTML="<b>"+(day.getMonth()+1)+"/"+day.getDate()+"</b>"+(marked[key]?"已訓練":"");
+    cal.appendChild(cell);
+  }
+  var list=document.getElementById("historyList"); list.innerHTML="";
+  if(histRecs.length===0 && !challenge){
+    list.innerHTML='<p style="color:var(--muted);font-size:13.5px;margin:4px 0 0">還沒有紀錄。完成第一天訓練後，這裡就會開始累積。</p>';
+    return;
+  }
+  if(challenge){
+    var row=document.createElement("div"); row.className="hrow";
+    row.innerHTML='<span class="tag mid">進行中</span><span>'+challenge.parts.map(function(p){return PART_NAME[p];}).join("、")+' · '+challenge.totalDays+' 日 · '+LEVELS[challenge.level].name+'</span><span class="meta">已完成 '+challenge.progress.completedDays.length+' 天</span><time>'+fmtDate(challenge.createdAt)+' 開始</time>';
+    list.appendChild(row);
+  }
+  histRecs.forEach(function(h){
+    var row=document.createElement("div"); row.className="hrow";
+    row.innerHTML='<span class="tag '+(h.status==="completed"?"ok":"mid")+'">'+(h.status==="completed"?"已完成":"未完成 · 已儲存")+'</span>'
+      +'<span>'+h.parts.map(function(p){return PART_NAME[p];}).join("、")+' · '+h.totalDays+' 日 · '+LEVELS[h.level].name+'</span>'
+      +'<span class="meta">完成 '+h.completedDays+' 天</span><time>'+fmtDate(h.finishedAt)+'</time>';
+    list.appendChild(row);
+  });
+}
+
+/* ============ 初始化 ============ */
+if("speechSynthesis" in window){ try{ speechSynthesis.getVoices(); }catch(e){} }
+updateSetupUI();
+if(challenge){
+  viewDay = challenge.progress.current.day;
+  resetCountersForCurrent();
+}
+renderPlan();
+renderHistory();
+</script>
+</body>
+</html>
