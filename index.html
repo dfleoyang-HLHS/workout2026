@@ -304,7 +304,7 @@ footer{margin-top:22px;text-align:center;color:var(--muted);font-size:12.5px;lin
           <div class="voicebar">
             <label><input type="checkbox" id="voiceToggle" checked> 語音提醒（中文）</label>
             <label><input type="checkbox" id="beepToggle" checked> 提示音效</label>
-            <span class="hint">開始、換動作、休息結束與完成時會出聲提醒</span>
+            <span class="hint">開始、換動作、休息結束與完成時會出聲提醒；計時與休息期間會盡量保持螢幕亮著</span>
           </div>
         </div>
 
@@ -485,9 +485,47 @@ selParts.chest = true; selParts.abs = true;
 
 var viewDay = 1;          /* 目前查看的天 */
 var repCount = 0;
+/* 倒數不用「每秒減一」，改記結束時間再推算剩餘秒數：
+   切到背景、鎖屏或計時器被瀏覽器節流時，回來會自動校正，
+   已經到期的就直接完成，不會從舊的秒數繼續。 */
 var timerLeft = 0, timerInt = null, timerRunning = false;
-var restInt = null;
+var timerEndsAt = null, timerWarned10 = false;
+var restInt = null, restActive = false;
+var restEndsAt = null, restWarned10 = false;
 var audioCtx = null;
+/* 計時 / 休息期間保持螢幕亮著（Wake Lock），避免自動鎖屏中斷提醒。
+   不支援或被拒絕時靜默略過，倒數校正仍然有效。手動鎖屏或切換 App 無法阻止，
+   回到頁面時靠結束時間校正。 */
+var wakeLockSentinel = null, wakeLockRequesting = false;
+function wakeLockWanted(){ return timerRunning || restActive; }
+function updateWakeLock(){
+  if(!wakeLockWanted()){
+    if(wakeLockSentinel){
+      var s = wakeLockSentinel; wakeLockSentinel = null;
+      try{ var p = s.release(); if(p && p.catch) p.catch(function(){}); }catch(e){}
+    }
+    return;
+  }
+  if(wakeLockSentinel || wakeLockRequesting) return;
+  if(!("wakeLock" in navigator) || !navigator.wakeLock || !navigator.wakeLock.request) return;
+  if(document.visibilityState !== "visible") return;
+  wakeLockRequesting = true;
+  try{
+    navigator.wakeLock.request("screen").then(function(sentinel){
+      wakeLockRequesting = false;
+      if(!wakeLockWanted()){
+        try{ var p2 = sentinel.release(); if(p2 && p2.catch) p2.catch(function(){}); }catch(e){}
+        return;
+      }
+      wakeLockSentinel = sentinel;
+      if(sentinel.addEventListener){
+        sentinel.addEventListener("release", function(){
+          if(wakeLockSentinel === sentinel) wakeLockSentinel = null;
+        });
+      }
+    }).catch(function(){ wakeLockRequesting = false; });
+  }catch(e){ wakeLockRequesting = false; }
+}
 
 /* ============ 課表生成（生成後固定不變） ============ */
 function generatePlan(parts, totalDays, levelIdx){
@@ -633,7 +671,9 @@ function renderPlan(){
 /* 這一組做到一半的次數 / 計時剩餘秒數存在該動作的狀態裡，
    關掉或重新整理後接續回來不會歸零；切換到別的動作再回來也還在。 */
 function loadPartialForCurrent(){
-  if(!challenge){ repCount=0; timerLeft=0; timerRunning=false; return; }
+  stopTimerOnly();
+  updateWakeLock(); /* 切換動作停掉計時後，若也沒有休息倒數就釋放保持亮屏 */
+  if(!challenge){ repCount=0; timerLeft=0; return; }
   var c = challenge.progress.current;
   var ex = challenge.plan[c.day-1].exercises[c.exIdx];
   var st = curExState();
@@ -717,10 +757,47 @@ function renderExList(){
 }
 
 /* ============ 計次 / 計時 ============ */
-function stopTimers(){
+/* 依結束時間校正剩餘秒數，回傳距離到期的毫秒數 */
+function syncTimerLeft(){
+  if(!timerRunning || !timerEndsAt) return timerLeft*1000;
+  var ms = timerEndsAt - Date.now();
+  timerLeft = Math.max(0, Math.ceil(ms/1000));
+  return ms;
+}
+function stopTimerOnly(){
   if(timerInt){ clearInterval(timerInt); timerInt=null; }
   timerRunning=false;
+  timerEndsAt=null;
+}
+function stopTimers(){
+  if(timerRunning){ syncTimerLeft(); persistPartial(); }
+  stopTimerOnly();
   stopRest();
+  updateWakeLock();
+}
+function tickTimer(){
+  if(!timerRunning || !timerEndsAt) return;
+  var prev = timerLeft;
+  var ms = syncTimerLeft();
+  if(timerLeft !== prev){
+    updateTimerDisplay();
+    persistPartial();
+  }
+  if(timerLeft<=10 && timerLeft>0 && !timerWarned10){
+    timerWarned10 = true;
+    speak("剩十秒"); beep(880,.12,0);
+  }
+  if(ms<=0){
+    var expiry = timerEndsAt;
+    stopTimerOnly();
+    timerLeft = 0;
+    updateTimerDisplay();
+    chime(); speak("時間到，這一組完成");
+    /* 以原定到期時間為基準接續休息：晚回來時休息不會被重新拉長，
+       若休息也已經過完，會直接結束休息。 */
+    completeSet(true, expiry);
+    updateWakeLock();
+  }
 }
 function updateTimerDisplay(){
   var m = Math.floor(timerLeft/60), s = timerLeft%60;
@@ -781,30 +858,50 @@ document.getElementById("resetRepBtn").addEventListener("click", function(){
   repCount=0; persistPartial();
   document.getElementById("tapNum").textContent=0;
 });
-/* 離開頁面 / 切到背景前再存一次，保險 */
+/* 切到背景前先校正並存一次；回到前景時重新申請保持亮屏，
+   並立刻依結束時間校正倒數（到期就直接完成）。 */
 document.addEventListener("visibilitychange", function(){
-  if(document.visibilityState==="hidden") persistPartial();
+  if(document.visibilityState==="hidden"){
+    if(timerRunning) syncTimerLeft();
+    persistPartial();
+  } else if(document.visibilityState==="visible"){
+    updateWakeLock();
+    tickTimer();
+    tickRest();
+  }
 });
-window.addEventListener("pagehide", persistPartial);
+window.addEventListener("pageshow", function(){
+  updateWakeLock();
+  tickTimer();
+  tickRest();
+});
+window.addEventListener("pagehide", function(){
+  if(timerRunning) syncTimerLeft();
+  persistPartial();
+});
 document.getElementById("timerToggleBtn").addEventListener("click", function(){
   if(!challenge) return;
-  if(timerRunning){ stopTimers(); persistPartial(); renderPlayer(); return; }
+  if(timerRunning){
+    /* 暫停：先依結束時間校正剩餘秒數再停，釋放保持亮屏（休息中則保留） */
+    syncTimerLeft();
+    stopTimerOnly();
+    persistPartial();
+    updateWakeLock();
+    renderPlayer();
+    return;
+  }
   if(timerLeft<=0){
     var c=challenge.progress.current;
     timerLeft = challenge.plan[c.day-1].exercises[c.exIdx].target;
   }
-  timerRunning = true; renderPlayer();
+  timerRunning = true;
+  timerEndsAt = Date.now() + timerLeft*1000;
+  timerWarned10 = timerLeft<=10;
+  renderPlayer();
+  updateWakeLock();
   speak("開始計時");
-  timerInt = setInterval(function(){
-    timerLeft--;
-    updateTimerDisplay();
-    persistPartial();
-    if(timerLeft===10){ speak("剩十秒"); beep(880,.12,0); }
-    if(timerLeft<=0){
-      stopTimers(); chime(); speak("時間到，這一組完成");
-      completeSet(true);
-    }
-  },1000);
+  if(timerInt) clearInterval(timerInt);
+  timerInt = setInterval(tickTimer, 250);
 });
 document.getElementById("timerResetBtn").addEventListener("click", function(){
   if(!challenge) return;
@@ -818,7 +915,7 @@ document.getElementById("setDoneBtn").addEventListener("click", function(){ comp
 document.getElementById("timeDoneBtn").addEventListener("click", function(){ stopTimers(); completeSet(false); });
 
 /* ============ 完成一組 / 休息 / 換動作 ============ */
-function completeSet(auto){
+function completeSet(auto, baseTime){
   if(!challenge) return;
   var c = challenge.progress.current;
   var dayData = challenge.plan[c.day-1];
@@ -847,36 +944,51 @@ function completeSet(auto){
     loadPartialForCurrent();
     saveJSON(LS_ACTIVE, challenge);
     renderPlan();
-    startRest(ex.rest, "下一個：" + ne.name);
+    startRest(ex.rest, "下一個：" + ne.name, baseTime);
   } else {
     if(!auto) speak("這一組完成，休息 " + ex.rest + " 秒");
     beep(880,.12,0); beep(1174,.18,.14);
     timerLeft = ex.type==="time" ? ex.target : 0;
     renderPlan();
-    startRest(ex.rest, "下一組：" + ex.name + "（第 " + (st.doneSets+1) + " 組）");
+    startRest(ex.rest, "下一組：" + ex.name + "（第 " + (st.doneSets+1) + " 組）", baseTime);
   }
 }
-function startRest(seconds, nextText){
+function startRest(seconds, nextText, baseTime){
   stopRest();
-  var left = seconds;
+  /* 結束時間以 baseTime（計時原定到期時刻）或現在為基準推算 */
+  restEndsAt = (baseTime || Date.now()) + seconds*1000;
+  restActive = true;
+  var initialLeft = Math.ceil((restEndsAt - Date.now())/1000);
+  restWarned10 = initialLeft<=10;
   var box=document.getElementById("restBox");
-  document.getElementById("restNum").textContent = left;
+  document.getElementById("restNum").textContent = Math.max(0, initialLeft);
   document.getElementById("restNext").textContent = nextText;
   box.className = "restbox show";
-  restInt = setInterval(function(){
-    left--;
-    document.getElementById("restNum").textContent = Math.max(0,left);
-    if(left===10){ speak("休息剩十秒"); }
-    if(left<=0){
-      stopRest(); chime(); speak("休息結束，繼續");
-      renderPlayer();
-    }
-  },1000);
+  updateWakeLock();
+  restInt = setInterval(tickRest, 250);
+  tickRest(); /* 回來時休息若已過完，立刻結束，不重新倒數 */
+}
+function tickRest(){
+  if(!restActive || !restEndsAt) return;
+  var ms = restEndsAt - Date.now();
+  var left = Math.max(0, Math.ceil(ms/1000));
+  document.getElementById("restNum").textContent = left;
+  if(left<=10 && left>0 && !restWarned10){
+    restWarned10 = true;
+    speak("休息剩十秒");
+  }
+  if(ms<=0){
+    stopRest(); chime(); speak("休息結束，繼續");
+    if(challenge) renderPlayer();
+  }
 }
 function stopRest(){
   if(restInt){ clearInterval(restInt); restInt=null; }
+  restActive = false;
+  restEndsAt = null;
   var box=document.getElementById("restBox");
   if(box) box.className="restbox";
+  updateWakeLock();
 }
 document.getElementById("restSkipBtn").addEventListener("click", function(){
   stopRest(); beep(880,.1,0); renderPlayer();
